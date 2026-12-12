@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Water Jug Problem Solver</title>
+<style>
+  :root {
+    --blue:    #2196F3;
+    --teal:    #00BCD4;
+    --green:   #4CAF50;
+    --red:     #f44336;
+    --bg:      #0f1923;
+    --panel:   #182434;
+    --border:  #263649;
+    --text:    #e8f0fe;
+    --muted:   #7a92a8;
+    --water:   #2196F3;
+    --water2:  #64b5f6;
+    --jug-w:   110px;
+    --jug-h:   180px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    background: linear-gradient(135deg, #0d47a1, #01579b);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 2px 12px #0005;
+  }
+  header h1 { font-size: 1.4rem; font-weight: 700; letter-spacing: .3px; }
+  header span { font-size: 1.8rem; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 24px;
+    padding: 24px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  /* ── Control panel ── */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .panel h2 { font-size: .95rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+  .field label { display: block; font-size: .82rem; color: var(--muted); margin-bottom: 6px; }
+  .field input, .field select {
+    width: 100%;
+    background: #0f1923;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 9px 12px;
+    font-size: .95rem;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--blue); }
+
+  .jug-count-row {
+    display: flex;
+    gap: 10px;
+  }
+  .jug-count-row button {
+    flex: 1;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #0f1923;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: .9rem;
+    transition: all .2s;
+  }
+  .jug-count-row button.active {
+    background: var(--blue);
+    color: #fff;
+    border-color: var(--blue);
+  }
+
+  .caps-row { display: flex; gap: 8px; }
+  .caps-row input { flex: 1; text-align: center; }
+
+  .btn-solve {
+    padding: 13px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(135deg, var(--blue), #1565c0);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: .3px;
+    transition: opacity .2s, transform .1s;
+    box-shadow: 0 4px 14px #2196f355;
+  }
+  .btn-solve:hover { opacity: .9; }
+  .btn-solve:active { transform: scale(.97); }
+  .btn-solve:disabled { opacity: .45; cursor: not-allowed; }
+
+  .error-box {
+    background: #2d1116;
+    border: 1px solid #c62828;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: .85rem;
+    color: #ef9a9a;
+    display: none;
+  }
+
+  /* ── Stats bar ── */
+  .stats {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .stat {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 18px;
+    text-align: center;
+    flex: 1;
+    min-width: 90px;
+  }
+  .stat .val { font-size: 1.4rem; font-weight: 700; color: var(--blue); }
+  .stat .lbl { font-size: .72rem; color: var(--muted); margin-top: 2px; }
+
+  /* ── Visualizer ── */
+  .vis-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .vis-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .vis-top h2 { font-size: 1rem; font-weight: 600; }
+
+  .playback {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .playback button {
+    background: #0f1923;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 14px;
+    cursor: pointer;
+    font-size: .85rem;
+    transition: background .15s;
+  }
+  .playback button:hover { background: var(--border); }
+  .playback button:disabled { opacity: .35; cursor: not-allowed; }
+  .playback button.play-btn {
+    background: var(--green);
+    border-color: var(--green);
+    color: #fff;
+    font-weight: 600;
+    padding: 7px 20px;
+  }
+  .playback button.play-btn:hover { opacity: .88; }
+
+  .speed-label { font-size: .78rem; color: var(--muted); }
+  .speed-label select {
+    background: #0f1923;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: .82rem;
+    margin-left: 4px;
+  }
+
+  /* ── Jugs ── */
+  .jugs-area {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 50px;
+    padding: 30px 0 10px;
+    min-height: 260px;
+    position: relative;
+  }
+
+  .jug-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    position: relative;
+  }
+
+  .jug-label {
+    font-size: .82rem;
+    color: var(--muted);
+    font-weight: 600;
+    letter-spacing: .5px;
+  }
+
+  .jug-outer {
+    width: var(--jug-w);
+    height: var(--jug-h);
+    border: 3px solid #546e7a;
+    border-top: none;
+    border-radius: 0 0 16px 16px;
+    position: relative;
+    overflow: hidden;
+    background: #0d1f2d;
+    box-shadow: inset 0 0 20px #0004, 0 0 0 1px #37474f;
+  }
+
+  .jug-water {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: linear-gradient(180deg, var(--water2) 0%, var(--water) 100%);
+    transition: height .6s cubic-bezier(.4,0,.2,1);
+    height: 0%;
+  }
+
+  .jug-water::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    background: rgba(255,255,255,.25);
+    border-radius: 4px 4px 0 0;
+  }
+
+  /* ripple when water changes */
+  .jug-water.changed {
+    animation: ripple .5s ease;
+  }
+  @keyframes ripple {
+    0%  { filter: brightness(1.4); }
+    100%{ filter: brightness(1); }
+  }
+
+  .jug-amount {
+    position: absolute;
+    width: 100%;
+    text-align: center;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 1px 4px #0008;
+    bottom: 50%;
+    transform: translateY(50%);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .jug-cap-label {
+    font-size: .78rem;
+    color: var(--muted);
+  }
+
+  .target-badge {
+    position: absolute;
+    right: -38px;
+    font-size: .7rem;
+    color: #ffd54f;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .target-line {
+    width: 30px;
+    height: 2px;
+    background: #ffd54f;
+    border-radius: 2px;
+  }
+
+  /* goal highlight */
+  .jug-outer.goal {
+    border-color: var(--green) !important;
+    box-shadow: 0 0 18px #4caf5055, inset 0 0 20px #0004;
+  }
+  .jug-water.goal {
+    background: linear-gradient(180deg, #81c784 0%, var(--green) 100%);
+  }
+
+  /* ── Action label ── */
+  .action-label {
+    text-align: center;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--blue);
+    min-height: 1.5em;
+    letter-spacing: .2px;
+  }
+
+  /* ── Step list ── */
+  .steps-list {
+    max-height: 220px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-right: 4px;
+  }
+  .steps-list::-webkit-scrollbar { width: 5px; }
+  .steps-list::-webkit-scrollbar-track { background: transparent; }
+  .steps-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .step-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    background: #0f1923;
+    border: 1px solid transparent;
+    font-size: .85rem;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .step-item:hover { background: var(--border); }
+  .step-item.active {
+    border-color: var(--blue);
+    background: #0d2340;
+  }
+  .step-item.done { opacity: .55; }
+  .step-num {
+    font-size: .72rem;
+    color: var(--muted);
+    min-width: 22px;
+    text-align: right;
+  }
+  .step-action { flex: 1; }
+  .step-state {
+    font-family: monospace;
+    font-size: .8rem;
+    color: var(--teal);
+  }
+
+  /* ── Progress bar ── */
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: .82rem;
+    color: var(--muted);
+  }
+  .progress-bar {
+    flex: 1;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--blue);
+    border-radius: 3px;
+    transition: width .3s;
+    width: 0%;
+  }
+
+  /* ── Idle placeholder ── */
+  .idle-msg {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-height: 300px;
+    color: var(--muted);
+  }
+  .idle-msg .icon { font-size: 3.5rem; }
+  .idle-msg p { font-size: .95rem; }
+
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span>💧</span>
+  <h1>Water Jug Problem Solver — AI Visualizer</h1>
+</header>
+
+<div class="layout">
+
+  <!-- ── Control Panel ── -->
+  <div class="panel">
+    <h2>Configuration</h2>
+
+    <div class="field">
+      <label>Number of Jugs</label>
+      <div class="jug-count-row">
+        <button id="btn2" class="active" onclick="setJugCount(2)">2 Jugs</button>
+        <button id="btn3" onclick="setJugCount(3)">3 Jugs</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Jug Capacities (liters)</label>
+      <div class="caps-row">
+        <input type="number" id="cap1" min="1" max="50" value="3" placeholder="Jug 1">
+        <input type="number" id="cap2" min="1" max="50" value="5" placeholder="Jug 2">
+        <input type="number" id="cap3" min="1" max="50" value="" placeholder="Jug 3" disabled style="opacity:.35">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Initial Water Levels (liters, default 0)</label>
+      <div class="caps-row">
+        <input type="number" id="init1" min="0" max="50" value="0" placeholder="0">
+        <input type="number" id="init2" min="0" max="50" value="0" placeholder="0">
+        <input type="number" id="init3" min="0" max="50" value="0" placeholder="0" disabled style="opacity:.35">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Target Amount (liters)</label>
+      <input type="number" id="target" min="1" max="50" value="4">
+    </div>
+
+    <div class="field">
+      <label>Algorithm</label>
+      <select id="algo">
+        <option value="astar">A* + MLP Neural Network (best)</option>
+        <option value="idastar">IDA* + MLP Neural Network</option>
+        <option value="bfs">BFS — Breadth-First Search</option>
+        <option value="dfs">DFS — Depth-First Search</option>
+        <option value="bidirectional">Bidirectional BFS</option>
+        <option value="astar-classic">A* + Classic Heuristic</option>
+        <option value="greedy">Greedy + MLP Heuristic</option>
+      </select>
+    </div>
+
+    <div class="error-box" id="errBox"></div>
+
+    <button class="btn-solve" id="solveBtn" onclick="solve()">🔍 Solve</button>
+
+    <!-- Stats -->
+    <div id="statsArea" style="display:none">
+      <div style="font-size:.8rem;color:var(--muted);margin-bottom:8px">Results</div>
+      <div class="stats">
+        <div class="stat">
+          <div class="val" id="statSteps">—</div>
+          <div class="lbl">Steps</div>
+        </div>
+        <div class="stat">
+          <div class="val" id="statNodes">—</div>
+          <div class="lbl">Nodes</div>
+        </div>
+        <div class="stat">
+          <div class="val" id="statTime">—</div>
+          <div class="lbl">Time (ms)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Visualizer Panel ── -->
+  <div class="vis-panel">
+
+    <div class="vis-top">
+      <h2 id="visTitle">Visualization</h2>
+      <div class="playback" id="playbackBar" style="display:none">
+        <button onclick="stepBack()" id="btnBack">◀ Prev</button>
+        <button class="play-btn" id="btnPlay" onclick="togglePlay()">▶ Play</button>
+        <button onclick="stepForward()" id="btnFwd">Next ▶</button>
+        <span class="speed-label">Speed:
+          <select id="speedSel">
+            <option value="1200">Slow</option>
+            <option value="700" selected>Normal</option>
+            <option value="350">Fast</option>
+            <option value="120">Very Fast</option>
+          </select>
+        </span>
+      </div>
+    </div>
+
+    <!-- Idle placeholder -->
+    <div class="idle-msg" id="idleMsg">
+      <div class="icon">🫙</div>
+      <p>Configure your jugs and click <strong>Solve</strong> to see the AI in action.</p>
+    </div>
+
+    <!-- Active visualizer (hidden until solved) -->
+    <div id="activeVis" style="display:none; flex-direction:column; gap:18px;">
+
+      <div class="action-label" id="actionLabel">—</div>
+
+      <div class="jugs-area" id="jugsArea"></div>
+
+      <div class="progress-row">
+        <span id="stepCounter">Step 0 / 0</span>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+
+      <div>
+        <div style="font-size:.8rem;color:var(--muted);margin-bottom:8px">Solution Steps</div>
+        <div class="steps-list" id="stepsList"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── State ─────────────────────────────────────────────────────────────
+  let solution = null;
+  let currentStep = -1;   // -1 = initial state
+  let playing = false;
+  let playTimer = null;
+
+  // ── Jug count toggle ──────────────────────────────────────────────────
+  function setJugCount(n) {
+    document.getElementById("btn2").classList.toggle("active", n === 2);
+    document.getElementById("btn3").classList.toggle("active", n === 3);
+    const c3 = document.getElementById("cap3");
+    c3.disabled = n === 2;
+    c3.style.opacity = n === 2 ? "0.35" : "1";
+    if (n === 3 && !c3.value) c3.value = 3;
+
+    const i3 = document.getElementById("init3");
+    i3.disabled = n === 2;
+    i3.style.opacity = n === 2 ? "0.35" : "1";
+    if (n === 2) i3.value = "0";
+  }
+
+  // ── Solve ─────────────────────────────────────────────────────────────
+  async function solve() {
+    hideError();
+    const jugCount = document.getElementById("btn3").classList.contains("active") ? 3 : 2;
+    const caps = [
+      parseInt(document.getElementById("cap1").value),
+      parseInt(document.getElementById("cap2").value),
+      ...(jugCount === 3 ? [parseInt(document.getElementById("cap3").value)] : [])
+    ];
+    const initial = [
+      parseInt(document.getElementById("init1").value || "0"),
+      parseInt(document.getElementById("init2").value || "0"),
+      ...(jugCount === 3 ? [parseInt(document.getElementById("init3").value || "0")] : [])
+    ];
+    const target = parseInt(document.getElementById("target").value);
+    const algo   = document.getElementById("algo").value;
+
+    const btn = document.getElementById("solveBtn");
+    btn.disabled = true;
+    btn.textContent = "⏳ Solving…";
+
+    try {
+      const res  = await fetch("/solve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ caps, initial, target, algo })
+      });
+      const data = await res.json();
+      if (!res.ok) { showError(data.error); return; }
+      loadSolution(data);
+    } catch(e) {
+      showError("Could not reach the server. Is app.py running?");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "🔍 Solve";
+    }
+  }
+
+  // ── Load solution into UI ─────────────────────────────────────────────
+  function loadSolution(data) {
+    solution = data;
+    currentStep = -1;
+    stopPlay();
+
+    // Stats
+    document.getElementById("statSteps").textContent = data.steps.length;
+    document.getElementById("statNodes").textContent = data.nodes_expanded;
+    document.getElementById("statTime").textContent  = data.time_ms;
+    document.getElementById("statsArea").style.display = "block";
+
+    // Build jugs area
+    buildJugs(data.caps, data.target);
+
+    // Build step list
+    buildStepList(data);
+
+    // Show active visualizer
+    document.getElementById("idleMsg").style.display = "none";
+    const av = document.getElementById("activeVis");
+    av.style.display = "flex";
+    document.getElementById("playbackBar").style.display = "flex";
+    document.getElementById("visTitle").textContent =
+      `Visualization — ${algoLabel(data.algo)}`;
+
+    renderStep(-1); // show initial state
+  }
+
+  function algoLabel(a) {
+    return { astar:"A* + MLP", bfs:"BFS", dfs:"DFS",
+             bidirectional:"Bidirectional BFS",
+             "astar-classic":"A* + Classic h",
+             greedy:"Greedy + MLP" }[a] || a;
+  }
+
+  // ── Build jug DOM ─────────────────────────────────────────────────────
+  function buildJugs(caps, target) {
+    const area = document.getElementById("jugsArea");
+    area.innerHTML = "";
+    caps.forEach((cap, i) => {
+      const wrap = document.createElement("div");
+      wrap.className = "jug-wrapper";
+      wrap.innerHTML = `
+        <div class="jug-label">Jug ${i+1}</div>
+        <div class="jug-outer" id="jugOuter${i}">
+          <div class="jug-water" id="jugWater${i}">
+            <div class="jug-amount" id="jugAmt${i}">0</div>
+          </div>
+          <div class="target-badge" id="targetBadge${i}" style="display:none">
+            <div class="target-line"></div>
+            <span>${target}L</span>
+          </div>
+        </div>
+        <div class="jug-cap-label">${cap}L capacity</div>`;
+      area.appendChild(wrap);
+    });
+  }
+
+  // ── Render a step ─────────────────────────────────────────────────────
+  function renderStep(idx) {
+    currentStep = idx;
+    const { caps, initial, target, steps } = solution;
+    const state  = idx === -1 ? initial : steps[idx].state;
+    const action = idx === -1 ? "Initial state" : steps[idx].action;
+
+    document.getElementById("actionLabel").textContent = action;
+
+    // Update each jug
+    caps.forEach((cap, i) => {
+      const amt    = state[i];
+      const pct    = cap > 0 ? (amt / cap) * 100 : 0;
+      const isGoal = amt === target;
+
+      const outer  = document.getElementById(`jugOuter${i}`);
+      const water  = document.getElementById(`jugWater${i}`);
+      const amtEl  = document.getElementById(`jugAmt${i}`);
+      const badge  = document.getElementById(`targetBadge${i}`);
+
+      // Water level
+      const oldPct = parseFloat(water.style.height) || 0;
+      water.style.height = pct + "%";
+      if (Math.abs(oldPct - pct) > 0.5) {
+        water.classList.remove("changed");
+        void water.offsetWidth;   // force reflow
+        water.classList.add("changed");
+      }
+
+      amtEl.textContent = amt + "L";
+
+      // Goal highlight
+      outer.classList.toggle("goal", isGoal);
+      water.classList.toggle("goal", isGoal);
+
+      // Target line — show at the correct height on each jug
+      const targetPct = (target / cap) * 100;
+      if (targetPct <= 100) {
+        badge.style.display = "flex";
+        badge.style.bottom  = targetPct + "%";
+      } else {
+        badge.style.display = "none";
+      }
+    });
+
+    // Progress
+    const total  = steps.length;
+    const done   = idx + 1;   // -1 → 0 done, last step → total done
+    const pct    = total > 0 ? Math.max(0, done / total) * 100 : 0;
+    document.getElementById("progressFill").style.width = pct + "%";
+    document.getElementById("stepCounter").textContent  =
+      `Step ${Math.max(0, done)} / ${total}`;
+
+    // Highlight step list
+    document.querySelectorAll(".step-item").forEach((el, i) => {
+      el.classList.toggle("active", i === idx);
+      el.classList.toggle("done",   i < idx);
+    });
+    if (idx >= 0) {
+      const el = document.querySelector(`.step-item[data-idx="${idx}"]`);
+      el?.scrollIntoView({ block: "nearest" });
+    }
+
+    // Button states
+    document.getElementById("btnBack").disabled = idx <= -1;
+    document.getElementById("btnFwd").disabled  = idx >= total - 1;
+  }
+
+  // ── Build step list ───────────────────────────────────────────────────
+  function buildStepList(data) {
+    const list = document.getElementById("stepsList");
+    list.innerHTML = "";
+    data.steps.forEach((s, i) => {
+      const div = document.createElement("div");
+      div.className = "step-item";
+      div.dataset.idx = i;
+      div.innerHTML = `
+        <span class="step-num">${i+1}</span>
+        <span class="step-action">${s.action}</span>
+        <span class="step-state">(${s.state.join(", ")})</span>`;
+      div.onclick = () => { stopPlay(); renderStep(i); };
+      list.appendChild(div);
+    });
+  }
+
+  // ── Playback ──────────────────────────────────────────────────────────
+  function stepForward() {
+    if (!solution) return;
+    if (currentStep < solution.steps.length - 1) renderStep(currentStep + 1);
+    else stopPlay();
+  }
+
+  function stepBack() {
+    if (!solution) return;
+    if (currentStep > -1) renderStep(currentStep - 1);
+  }
+
+  function togglePlay() {
+    playing ? stopPlay() : startPlay();
+  }
+
+  function startPlay() {
+    if (!solution || currentStep >= solution.steps.length - 1) {
+      renderStep(-1);   // restart from beginning
+    }
+    playing = true;
+    document.getElementById("btnPlay").textContent = "⏸ Pause";
+    tick();
+  }
+
+  function stopPlay() {
+    playing = false;
+    clearTimeout(playTimer);
+    document.getElementById("btnPlay").textContent = "▶ Play";
+  }
+
+  function tick() {
+    if (!playing) return;
+    stepForward();
+    if (currentStep < solution.steps.length - 1) {
+      const ms = parseInt(document.getElementById("speedSel").value);
+      playTimer = setTimeout(tick, ms);
+    } else {
+      stopPlay();
+    }
+  }
+
+  // ── Helpers ───────────────────────────────────────────────────────────
+  function showError(msg) {
+    const b = document.getElementById("errBox");
+    b.textContent = "⚠ " + msg;
+    b.style.display = "block";
+  }
+  function hideError() {
+    document.getElementById("errBox").style.display = "none";
+  }
+
+  // Allow Enter key to solve
+  document.addEventListener("keydown", e => {
+    if (e.key === "Enter" && document.activeElement.tagName !== "BUTTON") solve();
+  });
+</script>
+</body>
+</html>
