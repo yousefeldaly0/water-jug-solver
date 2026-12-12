@@ -1,34 +1,36 @@
 """Bidirectional BFS search.
 The goal is a SET of states (any jug == target), so the backward search
-starts from all reachable goal states simultaneously, using reverse edges.
-The two frontiers expand level by level until they share a common state.
+starts from all goal states simultaneously and expands true reverse edges
+(problem.predecessors). The two frontiers expand level by level until they
+share a common state, guaranteeing a valid shortest path.
 """
+import itertools
 import time
 from collections import deque
 
-from .common import SearchResult, reconstruct
+from .common import SearchResult
 
 
-def _find_all_goal_states(problem):
-    """BFS from initial state to discover every reachable goal state."""
-    start = problem.initial_state()
-    visited = {start}
-    queue = deque([start])
-    goals = []
-    while queue:
-        state = queue.popleft()
-        if problem.is_goal(state):
-            goals.append(state)
-        for _, nxt in problem.successors(state):
-            if nxt not in visited:
-                visited.add(nxt)
-                queue.append(nxt)
+def _all_goal_states(problem):
+    """Generate all valid states where at least one jug equals problem.target."""
+    caps = problem.capacities
+    target = problem.target
+    n = problem.n
+    goals = set()
+    for i in range(n):
+        if target <= caps[i]:
+            ranges = [
+                (target,) if j == i else range(caps[j] + 1)
+                for j in range(n)
+            ]
+            for state in itertools.product(*ranges):
+                goals.add(state)
     return goals
 
 
-def _merge_paths(fwd_parents, bwd_parents, meeting):
-    """Reconstruct full path: initial → meeting → goal."""
-    # Forward half: initial → meeting
+def _merge_paths(fwd_parents, bwd_next, meeting):
+    """Reconstruct full valid forward path: initial -> meeting -> goal."""
+    # Forward half: initial -> meeting
     fwd = []
     state = meeting
     while fwd_parents[state] is not None:
@@ -37,33 +39,35 @@ def _merge_paths(fwd_parents, bwd_parents, meeting):
         state = parent
     fwd.reverse()
 
-    # Backward half: meeting → goal (follow bwd_parents forward)
-    state = meeting
+    # Backward half: meeting -> goal (bwd_next maps state -> (next_state, action))
     bwd = []
-    while bwd_parents[state] is not None:
-        parent, action = bwd_parents[state]
-        bwd.append((action, parent))   # action label kept for readability
-        state = parent
-    # bwd is meeting→goal already in forward order
+    state = meeting
+    while bwd_next[state] is not None:
+        nxt, action = bwd_next[state]
+        bwd.append((action, nxt))
+        state = nxt
+
     return fwd + bwd
 
 
 def bidirectional(problem, heuristic=None):
-    """Bidirectional BFS.  Returns a SearchResult (may not be strictly
-    optimal when the two frontiers meet at different depths, but is
-    correct and usually far faster than plain BFS on large graphs)."""
+    """Bidirectional BFS using forward successors and backward predecessors.
+    Guaranteed to return a valid shortest path."""
     t0 = time.perf_counter()
     start = problem.initial_state()
 
-    # ── Forward frontier (from start) ──────────────────────────────────
-    fwd_visited = {start: None}      # state → (parent, action) | None for root
-    fwd_frontier = deque([start])
+    if problem.is_goal(start):
+        return SearchResult(True, [], 0, time.perf_counter() - t0)
 
-    # ── Backward frontier (from all goal states) ───────────────────────
-    goal_states = _find_all_goal_states(problem)
+    goal_states = _all_goal_states(problem)
     if not goal_states:
         return SearchResult(False, [], 0, time.perf_counter() - t0)
 
+    # Forward frontier (from start): state -> (parent, action) | None
+    fwd_visited = {start: None}
+    fwd_frontier = deque([start])
+
+    # Backward frontier (from all goal states): state -> (next_state, action) | None
     bwd_visited = {g: None for g in goal_states}
     bwd_frontier = deque(goal_states)
 
@@ -75,15 +79,19 @@ def bidirectional(problem, heuristic=None):
         for _ in range(len(frontier)):
             state = frontier.popleft()
             expanded += 1
-            for action, nxt in problem.successors(state):
+            neighbors = (
+                problem.successors(state) if forward
+                else problem.predecessors(state)
+            )
+            for action, nxt in neighbors:
                 if nxt not in visited:
                     visited[nxt] = (state, action)
                     frontier.append(nxt)
                 if nxt in other_visited:
-                    return nxt          # frontiers met!
+                    return nxt
         return None
 
-    while fwd_frontier or bwd_frontier:
+    while fwd_frontier and bwd_frontier:
         # Expand whichever frontier is smaller (balanced expansion)
         if len(fwd_frontier) <= len(bwd_frontier):
             meeting = expand_level(fwd_frontier, fwd_visited, bwd_visited, True)
@@ -95,4 +103,3 @@ def bidirectional(problem, heuristic=None):
             return SearchResult(True, path, expanded, time.perf_counter() - t0)
 
     return SearchResult(False, [], expanded, time.perf_counter() - t0)
-

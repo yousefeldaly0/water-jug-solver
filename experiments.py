@@ -40,7 +40,7 @@ def run(model_path="models/rf.joblib", out="results.csv", chart_out="charts.png"
     rows = []
     for caps, target, init in TEST_CASES:
         problem = WaterJugProblem(caps, target, init)
-        if not is_solvable(caps, target):
+        if not is_solvable(caps, target, init):
             print(f"{caps} -> {target}: skipped (unsolvable by gcd check)")
             continue
         algos = {

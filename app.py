@@ -38,10 +38,10 @@ def solve():
                 return jsonify(error="Initial state length must match number of jugs."), 400
             if any(w < 0 or w > c for w, c in zip(initial, caps)):
                 return jsonify(error="Initial water levels cannot exceed capacity or be negative."), 400
-        if not is_solvable(caps, target):
+        if not is_solvable(caps, target, initial):
             return jsonify(error=f"No solution exists: target {target} is not reachable "
                                  f"with capacities {caps}  (must be ≤ max capacity "
-                                 f"and divisible by gcd of capacities)."), 400
+                                 f"and divisible by gcd of capacities/initial levels)."), 400
 
         problem = WaterJugProblem(caps, target, initial)
 

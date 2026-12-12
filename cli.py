@@ -24,8 +24,8 @@ def main():
 
     if not 2 <= len(a.caps) <= 3:
         p.error("provide 2 or 3 capacities")
-    if not is_solvable(a.caps, a.target):
-        print("No solution: target must be <= max capacity and divisible by gcd of capacities.")
+    if not is_solvable(a.caps, a.target, a.initial):
+        print("No solution: target must be <= max capacity and divisible by gcd of capacities/initial levels.")
         return
     problem = WaterJugProblem(a.caps, a.target, a.initial)
 

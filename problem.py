@@ -36,3 +36,27 @@ class WaterJugProblem:
                     s[j] += amount
                     result.append((f"Pour jug {i+1} -> jug {j+1}", tuple(s)))
         return result
+
+    def predecessors(self, state):
+        """Return list of (action_description, prev_state) such that applying
+        action_description to prev_state produces state."""
+        caps, n = self.capacities, self.n
+        result = []
+        for i in range(n):
+            if state[i] == caps[i]:  # could have come from Fill jug i
+                for w in range(caps[i]):
+                    s = list(state); s[i] = w
+                    result.append((f"Fill jug {i+1}", tuple(s)))
+            if state[i] == 0:  # could have come from Empty jug i
+                for w in range(1, caps[i] + 1):
+                    s = list(state); s[i] = w
+                    result.append((f"Empty jug {i+1}", tuple(s)))
+            for j in range(n):  # could have come from Pour jug i -> j
+                if i != j and (state[i] == 0 or state[j] == caps[j]):
+                    max_amt = min(caps[i] - state[i], state[j])
+                    for amount in range(1, max_amt + 1):
+                        s = list(state)
+                        s[i] += amount
+                        s[j] -= amount
+                        result.append((f"Pour jug {i+1} -> jug {j+1}", tuple(s)))
+        return result

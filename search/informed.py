@@ -57,6 +57,7 @@ def idastar(problem, heuristic):
     start = problem.initial_state()
     threshold = heuristic(start)
     path = [(None, start)]   # list of (action, state) pairs; action=None for root
+    in_path = {start}        # O(1) cycle detection along the active DFS path
     expanded = [0]           # mutable counter shared across recursive calls
 
     def search(g, threshold):
@@ -70,16 +71,18 @@ def idastar(problem, heuristic):
         min_exceeded = math.inf
         expanded[0] += 1
         for act, nxt in problem.successors(state):
-            # avoid re-visiting the immediate parent (cycle of length 2)
-            if len(path) >= 2 and nxt == path[-2][1]:
+            # avoid re-visiting any state already on the current path (prevents all cycles)
+            if nxt in in_path:
                 continue
             path.append((act, nxt))
+            in_path.add(nxt)
             result, t = search(g + 1, threshold)
             if result is _FOUND:
                 return _FOUND, t
             if t < min_exceeded:
                 min_exceeded = t
             path.pop()
+            in_path.remove(nxt)
         return None, min_exceeded
 
     while True:
