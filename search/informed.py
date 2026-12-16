@@ -50,9 +50,10 @@ def greedy(problem, heuristic):
 # the previous limit, until a goal is found.
 
 _FOUND = object()   # sentinel so we can return a path up the recursion
+_LIMIT = object()   # sentinel when optional max_nodes budget is exceeded
 
 
-def idastar(problem, heuristic):
+def idastar(problem, heuristic, max_nodes=None):
     t0 = time.perf_counter()
     start = problem.initial_state()
     threshold = heuristic(start)
@@ -61,13 +62,15 @@ def idastar(problem, heuristic):
     expanded = [0]           # mutable counter shared across recursive calls
 
     def search(g, threshold):
-        """Returns (_FOUND, min_exceeded) or (None, min_exceeded)."""
+        """Returns (_FOUND | _LIMIT | None, min_exceeded)."""
         action, state = path[-1]
         f = g + heuristic(state)
         if f > threshold:
             return None, f
         if problem.is_goal(state):
             return _FOUND, f
+        if max_nodes is not None and expanded[0] >= max_nodes:
+            return _LIMIT, math.inf
         min_exceeded = math.inf
         expanded[0] += 1
         for act, nxt in problem.successors(state):
@@ -77,8 +80,8 @@ def idastar(problem, heuristic):
             path.append((act, nxt))
             in_path.add(nxt)
             result, t = search(g + 1, threshold)
-            if result is _FOUND:
-                return _FOUND, t
+            if result is _FOUND or result is _LIMIT:
+                return result, t
             if t < min_exceeded:
                 min_exceeded = t
             path.pop()
@@ -92,7 +95,7 @@ def idastar(problem, heuristic):
             solution = [(act, st) for act, st in path[1:]]
             return SearchResult(True, solution, expanded[0],
                                 time.perf_counter() - t0)
-        if t == math.inf:
+        if result is _LIMIT or t == math.inf:
             return SearchResult(False, [], expanded[0],
                                 time.perf_counter() - t0)
         threshold = t   # advance to the next promising f-bound

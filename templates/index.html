@@ -117,6 +117,94 @@
   .btn-solve:active { transform: scale(.97); }
   .btn-solve:disabled { opacity: .45; cursor: not-allowed; }
 
+  .btn-compare {
+    padding: 11px;
+    border-radius: 10px;
+    border: 1px solid #00bcd466;
+    background: #0d2a38;
+    color: #4dd0e1;
+    font-size: .92rem;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: .2px;
+    transition: background .2s, border-color .2s, transform .1s;
+  }
+  .btn-compare:hover { background: #12394c; border-color: var(--teal); }
+  .btn-compare:active { transform: scale(.98); }
+  .btn-compare:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* ── Comparison table ── */
+  .compare-panel {
+    background: #0f1923;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .compare-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .compare-header h3 { font-size: .9rem; color: #4dd0e1; letter-spacing: .3px; }
+  .compare-close {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 3px 9px;
+    font-size: .78rem;
+    cursor: pointer;
+  }
+  .compare-close:hover { color: var(--text); border-color: var(--muted); }
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .83rem;
+  }
+  .compare-table th {
+    text-align: left;
+    color: var(--muted);
+    font-weight: 600;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+  }
+  .compare-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #1c2c3d;
+    vertical-align: middle;
+  }
+  .compare-table tr:last-child td { border-bottom: none; }
+  .compare-table tr:hover td { background: #142233; }
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: .7rem;
+    font-weight: 600;
+    margin-left: 6px;
+  }
+  .badge-opt { background: #1b5e2055; color: #81c784; border: 1px solid #4caf5066; }
+  .badge-prune { background: #00606455; color: #4dd0e1; border: 1px solid #00bcd466; }
+  .badge-warn { background: #5d403755; color: #ffb74d; border: 1px solid #ff980066; }
+  .btn-view-row {
+    background: #182c42;
+    border: 1px solid #2b496b;
+    color: var(--text);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: .76rem;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .btn-view-row:hover { background: var(--blue); border-color: var(--blue); }
+
   .error-box {
     background: #2d1116;
     border: 1px solid #c62828;
@@ -467,6 +555,7 @@
     <div class="error-box" id="errBox"></div>
 
     <button class="btn-solve" id="solveBtn" onclick="solve()">🔍 Solve</button>
+    <button class="btn-compare" id="compareBtn" onclick="compareAll()">⚖️ Compare All 7 Algorithms</button>
 
     <!-- Stats -->
     <div id="statsArea" style="display:none">
@@ -531,6 +620,28 @@
         <div class="steps-list" id="stepsList"></div>
       </div>
 
+    </div>
+
+    <!-- Live Side-by-Side Algorithm Comparison -->
+    <div class="compare-panel" id="comparePanel">
+      <div class="compare-header">
+        <h3 id="compareTitle">Algorithm Comparison</h3>
+        <button class="compare-close" onclick="closeCompare()">✕ Hide</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Algorithm</th>
+              <th>Steps</th>
+              <th>Nodes Expanded</th>
+              <th>Time (ms)</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="compareBody"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 </div>
@@ -624,8 +735,114 @@
     renderStep(-1); // show initial state
   }
 
+  // ── Compare All 7 Algorithms ──────────────────────────────────────────
+  let lastCompareData = null;
+
+  async function compareAll() {
+    hideError();
+    const jugCount = document.getElementById("btn3").classList.contains("active") ? 3 : 2;
+    const caps = [
+      parseInt(document.getElementById("cap1").value),
+      parseInt(document.getElementById("cap2").value),
+      ...(jugCount === 3 ? [parseInt(document.getElementById("cap3").value)] : [])
+    ];
+    const initial = [
+      parseInt(document.getElementById("init1").value || "0"),
+      parseInt(document.getElementById("init2").value || "0"),
+      ...(jugCount === 3 ? [parseInt(document.getElementById("init3").value || "0")] : [])
+    ];
+    const target = parseInt(document.getElementById("target").value);
+
+    const btn = document.getElementById("compareBtn");
+    btn.disabled = true;
+    btn.textContent = "⏳ Comparing all 7…";
+
+    try {
+      const res = await fetch("/compare", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ caps, initial, target })
+      });
+      const data = await res.json();
+      if (!res.ok) { showError(data.error); return; }
+      renderComparison(data);
+    } catch (e) {
+      showError("Could not reach the server. Is app.py running?");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "⚖️ Compare All 7 Algorithms";
+    }
+  }
+
+  function renderComparison(data) {
+    lastCompareData = data;
+    const panel = document.getElementById("comparePanel");
+    const body  = document.getElementById("compareBody");
+    const title = document.getElementById("compareTitle");
+    title.textContent = `Live Comparison — Jugs (${data.caps.join(", ")}) → Target ${data.target}L`;
+    body.innerHTML = "";
+
+    data.results.forEach((r, idx) => {
+      const tr = document.createElement("tr");
+      let stepsCell = "—";
+      if (r.found) {
+        stepsCell = `${r.steps_count}` + (r.optimal ? `<span class="badge badge-opt">Optimal</span>` : "");
+      } else {
+        stepsCell = `<span class="badge badge-warn">Limit hit</span>`;
+      }
+
+      let nodesCell = `${r.nodes_expanded}`;
+      if (r.found && r.algo !== "bfs" && r.pruned_pct !== null) {
+        if (r.pruned_pct > 0) {
+          nodesCell += `<span class="badge badge-prune">-${r.pruned_pct}% vs BFS</span>`;
+        } else if (r.pruned_pct < 0) {
+          nodesCell += `<span class="badge badge-warn">+${Math.abs(r.pruned_pct)}%</span>`;
+        }
+      }
+
+      const actionCell = r.found
+        ? `<button class="btn-view-row" onclick="loadComparedRow(${idx})">▶ Visualize</button>`
+        : `<span style="color:var(--muted);font-size:.75rem">N/A</span>`;
+
+      tr.innerHTML = `
+        <td><strong>${r.label}</strong></td>
+        <td>${stepsCell}</td>
+        <td>${nodesCell}</td>
+        <td>${r.time_ms}</td>
+        <td>${actionCell}</td>`;
+      body.appendChild(tr);
+    });
+
+    document.getElementById("idleMsg").style.display = "none";
+    panel.style.display = "flex";
+
+    // Also auto-load A* + MLP into the visualizer if nothing is loaded yet
+    const astarIdx = data.results.findIndex(r => r.algo === "astar" && r.found);
+    if (astarIdx >= 0) loadComparedRow(astarIdx);
+  }
+
+  function loadComparedRow(idx) {
+    if (!lastCompareData) return;
+    const r = lastCompareData.results[idx];
+    if (!r || !r.found) return;
+    document.getElementById("algo").value = r.algo;
+    loadSolution({
+      steps: r.steps,
+      caps: lastCompareData.caps,
+      initial: lastCompareData.initial,
+      target: lastCompareData.target,
+      nodes_expanded: r.nodes_expanded,
+      time_ms: r.time_ms,
+      algo: r.algo,
+    });
+  }
+
+  function closeCompare() {
+    document.getElementById("comparePanel").style.display = "none";
+  }
+
   function algoLabel(a) {
-    return { astar:"A* + MLP", bfs:"BFS", dfs:"DFS",
+    return { astar:"A* + MLP", idastar:"IDA* + MLP", bfs:"BFS", dfs:"DFS",
              bidirectional:"Bidirectional BFS",
              "astar-classic":"A* + Classic h",
              greedy:"Greedy + MLP" }[a] || a;

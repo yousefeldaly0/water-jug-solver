@@ -37,6 +37,10 @@ ALGO_COLORS = {
 
 def run(model_path="models/rf.joblib", out="results.csv", chart_out="charts.png"):
     model = joblib.load(model_path)
+    # Warm up the MLP pipeline once so the first benchmarked call has no cold-start spike
+    _warmup_problem = WaterJugProblem((3, 5), 4)
+    learned_heuristic(_warmup_problem, model)(_warmup_problem.initial_state())
+
     rows = []
     for caps, target, init in TEST_CASES:
         problem = WaterJugProblem(caps, target, init)
@@ -80,25 +84,31 @@ def _plot_charts(df, path):
     fig, axes = plt.subplots(1, 3, figsize=(18, 6))
     fig.suptitle("Water Jug Solver — Algorithm Comparison", fontsize=15, fontweight="bold")
 
-    for ax, metric, label in zip(
+    for ax, metric, label, use_log in zip(
         axes,
         ["steps", "nodes_expanded", "time_ms"],
-        ["Solution Length (steps)", "Nodes Expanded", "Time (ms)"]
+        ["Solution Length (steps)", "Nodes Expanded (log scale)", "Time in ms (log scale)"],
+        [False, True, True],
     ):
         for i, (algo, color) in enumerate(zip(algos, colors)):
             vals = []
             for cfg in configs:
                 row = df_solved[(df_solved["config"] == cfg) & (df_solved["algorithm"] == algo)]
-                vals.append(row[metric].values[0] if len(row) else 0)
+                v = float(row[metric].values[0]) if len(row) else 0.0
+                if use_log and v <= 0:
+                    v = 1e-3
+                vals.append(v)
             offset = (i - len(algos) / 2) * width + width / 2
-            bars = ax.bar([xi + offset for xi in x], vals, width, label=algo, color=color, alpha=0.88)
+            ax.bar([xi + offset for xi in x], vals, width, label=algo, color=color, alpha=0.9)
 
+        if use_log:
+            ax.set_yscale("log")
         ax.set_xticks(list(x))
         ax.set_xticklabels(configs, fontsize=8)
         ax.set_ylabel(label)
         ax.set_title(label)
         ax.legend(fontsize=7, loc="upper left")
-        ax.grid(axis="y", linestyle="--", alpha=0.4)
+        ax.grid(axis="y", which="both", linestyle="--", alpha=0.35)
 
     plt.tight_layout()
     fig.savefig(path, dpi=150, bbox_inches="tight")
