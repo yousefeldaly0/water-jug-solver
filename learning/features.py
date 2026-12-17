@@ -1,5 +1,10 @@
 """Feature engineering for state representation.
-Padded to MAX_JUGS so a single unified model handles both 2- and 3-jug problems."""
+
+Jugs are canonicalized (sorted ascending by (capacity, amount)) and zero-padded
+to MAX_JUGS so a single unified model is permutation-invariant across jug orderings
+(e.g., (8, 5, 3) and (3, 5, 8) produce identical feature vectors) and handles
+both 2- and 3-jug problems seamlessly.
+"""
 from functools import reduce
 from math import gcd
 
@@ -14,12 +19,22 @@ FEATURE_NAMES = (
 
 def state_features(capacities, target, state):
     n = len(capacities)
+    # Sort (cap, amt) pairs ascending so jug ordering never causes train/test shift
+    pairs = sorted(zip(capacities, state), key=lambda p: (p[0], p[1]))
+    sorted_caps = [c for c, _ in pairs]
+    sorted_amts = [a for _, a in pairs]
+
     pad = MAX_JUGS - n
-    caps = list(capacities) + [0] * pad
-    amts = list(state) + [0] * pad
-    diffs = [abs(a - target) for a in state] + [0] * pad
-    g = reduce(gcd, capacities)
-    return (caps + [target, n, g] + amts + diffs
-            + [min(abs(a - target) for a in state), sum(state),
-               sum(1 for a, c in zip(state, capacities) if a == c),
-               sum(1 for a in state if a == 0)])
+    caps = sorted_caps + [0] * pad
+    amts = sorted_amts + [0] * pad
+    diffs = [abs(a - target) for a in sorted_amts] + [0] * pad
+    g = reduce(gcd, sorted_caps)
+    return (
+        caps + [target, n, g] + amts + diffs
+        + [
+            min(abs(a - target) for a in sorted_amts),
+            sum(sorted_amts),
+            sum(1 for a, c in pairs if a == c),
+            sum(1 for a in sorted_amts if a == 0),
+        ]
+    )

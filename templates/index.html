@@ -3,12 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Water Jug Problem Solver</title>
+<title>Water Jug Problem Solver — AI Visualizer</title>
 <style>
   :root {
     --blue:    #2196F3;
     --teal:    #00BCD4;
     --green:   #4CAF50;
+    --amber:   #ff9800;
     --red:     #f44336;
     --bg:      #0f1923;
     --panel:   #182434;
@@ -32,21 +33,32 @@
 
   header {
     background: linear-gradient(135deg, #0d47a1, #01579b);
-    padding: 18px 32px;
+    padding: 16px 32px;
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 14px;
     box-shadow: 0 2px 12px #0005;
+    flex-wrap: wrap;
   }
-  header h1 { font-size: 1.4rem; font-weight: 700; letter-spacing: .3px; }
-  header span { font-size: 1.8rem; }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  header h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: .3px; }
+  header span.logo { font-size: 1.7rem; }
+  .cost-legend {
+    font-size: .78rem;
+    color: #bbdefb;
+    background: rgba(15, 25, 35, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
 
   .layout {
     display: grid;
-    grid-template-columns: 320px 1fr;
+    grid-template-columns: 335px 1fr;
     gap: 24px;
     padding: 24px;
-    max-width: 1200px;
+    max-width: 1260px;
     margin: 0 auto;
   }
 
@@ -55,31 +67,44 @@
     background: var(--panel);
     border: 1px solid var(--border);
     border-radius: 14px;
-    padding: 22px;
+    padding: 20px;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 15px;
   }
-  .panel h2 { font-size: .95rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .panel-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .panel h2 { font-size: .92rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .btn-reset-form {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 4px 9px;
+    font-size: .75rem;
+    cursor: pointer;
+    transition: color .15s, border-color .15s;
+  }
+  .btn-reset-form:hover { color: var(--text); border-color: var(--muted); }
 
-  .field label { display: block; font-size: .82rem; color: var(--muted); margin-bottom: 6px; }
+  .field label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 5px; }
   .field input, .field select {
     width: 100%;
     background: #0f1923;
     border: 1px solid var(--border);
     border-radius: 8px;
     color: var(--text);
-    padding: 9px 12px;
-    font-size: .95rem;
+    padding: 8px 11px;
+    font-size: .92rem;
     outline: none;
     transition: border-color .2s;
   }
   .field input:focus, .field select:focus { border-color: var(--blue); }
 
-  .jug-count-row {
-    display: flex;
-    gap: 10px;
-  }
+  .jug-count-row { display: flex; gap: 10px; }
   .jug-count-row button {
     flex: 1;
     padding: 8px;
@@ -88,7 +113,7 @@
     background: #0f1923;
     color: var(--muted);
     cursor: pointer;
-    font-size: .9rem;
+    font-size: .88rem;
     transition: all .2s;
   }
   .jug-count-row button.active {
@@ -101,12 +126,12 @@
   .caps-row input { flex: 1; text-align: center; }
 
   .btn-solve {
-    padding: 13px;
+    padding: 12px;
     border-radius: 10px;
     border: none;
     background: linear-gradient(135deg, var(--blue), #1565c0);
     color: #fff;
-    font-size: 1rem;
+    font-size: .96rem;
     font-weight: 600;
     cursor: pointer;
     letter-spacing: .3px;
@@ -118,12 +143,12 @@
   .btn-solve:disabled { opacity: .45; cursor: not-allowed; }
 
   .btn-compare {
-    padding: 11px;
+    padding: 10px;
     border-radius: 10px;
     border: 1px solid #00bcd466;
     background: #0d2a38;
     color: #4dd0e1;
-    font-size: .92rem;
+    font-size: .9rem;
     font-weight: 600;
     cursor: pointer;
     letter-spacing: .2px;
@@ -133,104 +158,31 @@
   .btn-compare:active { transform: scale(.98); }
   .btn-compare:disabled { opacity: .45; cursor: not-allowed; }
 
-  /* ── Comparison table ── */
-  .compare-panel {
-    background: #0f1923;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 16px;
-    display: none;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .compare-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .compare-header h3 { font-size: .9rem; color: #4dd0e1; letter-spacing: .3px; }
-  .compare-close {
-    background: transparent;
-    border: 1px solid var(--border);
-    color: var(--muted);
-    border-radius: 6px;
-    padding: 3px 9px;
-    font-size: .78rem;
-    cursor: pointer;
-  }
-  .compare-close:hover { color: var(--text); border-color: var(--muted); }
-  .compare-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: .83rem;
-  }
-  .compare-table th {
-    text-align: left;
-    color: var(--muted);
-    font-weight: 600;
-    padding: 8px 10px;
-    border-bottom: 1px solid var(--border);
-    font-size: .75rem;
-    text-transform: uppercase;
-    letter-spacing: .5px;
-  }
-  .compare-table td {
-    padding: 8px 10px;
-    border-bottom: 1px solid #1c2c3d;
-    vertical-align: middle;
-  }
-  .compare-table tr:last-child td { border-bottom: none; }
-  .compare-table tr:hover td { background: #142233; }
-  .badge {
-    display: inline-block;
-    padding: 2px 7px;
-    border-radius: 999px;
-    font-size: .7rem;
-    font-weight: 600;
-    margin-left: 6px;
-  }
-  .badge-opt { background: #1b5e2055; color: #81c784; border: 1px solid #4caf5066; }
-  .badge-prune { background: #00606455; color: #4dd0e1; border: 1px solid #00bcd466; }
-  .badge-warn { background: #5d403755; color: #ffb74d; border: 1px solid #ff980066; }
-  .btn-view-row {
-    background: #182c42;
-    border: 1px solid #2b496b;
-    color: var(--text);
-    border-radius: 6px;
-    padding: 4px 10px;
-    font-size: .76rem;
-    cursor: pointer;
-    transition: background .15s;
-  }
-  .btn-view-row:hover { background: var(--blue); border-color: var(--blue); }
-
   .error-box {
     background: #2d1116;
     border: 1px solid #c62828;
     border-radius: 8px;
-    padding: 10px 14px;
-    font-size: .85rem;
+    padding: 10px 13px;
+    font-size: .83rem;
     color: #ef9a9a;
     display: none;
   }
 
-  /* ── Stats bar ── */
+  /* ── Stats grid (2x2) ── */
   .stats {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
   }
   .stat {
-    background: var(--panel);
+    background: #0f1923;
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 10px 18px;
+    padding: 9px 12px;
     text-align: center;
-    flex: 1;
-    min-width: 90px;
   }
-  .stat .val { font-size: 1.4rem; font-weight: 700; color: var(--blue); }
+  .stat .val { font-size: 1.3rem; font-weight: 700; color: var(--blue); }
+  .stat.cost-stat .val { color: #81c784; }
   .stat .lbl { font-size: .72rem; color: var(--muted); margin-top: 2px; }
 
   /* ── Visualizer ── */
@@ -238,33 +190,35 @@
     background: var(--panel);
     border: 1px solid var(--border);
     border-radius: 14px;
-    padding: 24px;
+    padding: 22px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 18px;
   }
 
   .vis-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
+    flex-wrap: wrap;
   }
   .vis-top h2 { font-size: 1rem; font-weight: 600; }
 
   .playback {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
+    flex-wrap: wrap;
   }
   .playback button {
     background: #0f1923;
     border: 1px solid var(--border);
     color: var(--text);
     border-radius: 8px;
-    padding: 7px 14px;
+    padding: 7px 12px;
     cursor: pointer;
-    font-size: .85rem;
+    font-size: .84rem;
     transition: background .15s;
   }
   .playback button:hover { background: var(--border); }
@@ -274,7 +228,7 @@
     border-color: var(--green);
     color: #fff;
     font-weight: 600;
-    padding: 7px 20px;
+    padding: 7px 18px;
   }
   .playback button.play-btn:hover { opacity: .88; }
 
@@ -295,26 +249,18 @@
     justify-content: center;
     align-items: flex-end;
     gap: 50px;
-    padding: 30px 0 10px;
-    min-height: 260px;
+    padding: 24px 0 8px;
+    min-height: 250px;
     position: relative;
   }
-
   .jug-wrapper {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
     position: relative;
   }
-
-  .jug-label {
-    font-size: .82rem;
-    color: var(--muted);
-    font-weight: 600;
-    letter-spacing: .5px;
-  }
-
+  .jug-label { font-size: .82rem; color: var(--muted); font-weight: 600; letter-spacing: .5px; }
   .jug-outer {
     width: var(--jug-w);
     height: var(--jug-h);
@@ -326,17 +272,15 @@
     background: #0d1f2d;
     box-shadow: inset 0 0 20px #0004, 0 0 0 1px #37474f;
   }
-
   .jug-water {
     position: absolute;
     bottom: 0;
     left: 0;
     width: 100%;
     background: linear-gradient(180deg, var(--water2) 0%, var(--water) 100%);
-    transition: height .6s cubic-bezier(.4,0,.2,1);
+    transition: height .55s cubic-bezier(.4,0,.2,1);
     height: 0%;
   }
-
   .jug-water::after {
     content: '';
     position: absolute;
@@ -345,16 +289,11 @@
     background: rgba(255,255,255,.25);
     border-radius: 4px 4px 0 0;
   }
-
-  /* ripple when water changes */
-  .jug-water.changed {
-    animation: ripple .5s ease;
-  }
+  .jug-water.changed { animation: ripple .45s ease; }
   @keyframes ripple {
     0%  { filter: brightness(1.4); }
     100%{ filter: brightness(1); }
   }
-
   .jug-amount {
     position: absolute;
     width: 100%;
@@ -368,12 +307,7 @@
     pointer-events: none;
     z-index: 2;
   }
-
-  .jug-cap-label {
-    font-size: .78rem;
-    color: var(--muted);
-  }
-
+  .jug-cap-label { font-size: .78rem; color: var(--muted); }
   .target-badge {
     position: absolute;
     right: -38px;
@@ -384,21 +318,13 @@
     align-items: center;
     gap: 2px;
   }
-  .target-line {
-    width: 30px;
-    height: 2px;
-    background: #ffd54f;
-    border-radius: 2px;
-  }
+  .target-line { width: 30px; height: 2px; background: #ffd54f; border-radius: 2px; }
 
-  /* goal highlight */
   .jug-outer.goal {
     border-color: var(--green) !important;
     box-shadow: 0 0 18px #4caf5055, inset 0 0 20px #0004;
   }
-  .jug-water.goal {
-    background: linear-gradient(180deg, #81c784 0%, var(--green) 100%);
-  }
+  .jug-water.goal { background: linear-gradient(180deg, #81c784 0%, var(--green) 100%); }
 
   /* ── Action label ── */
   .action-label {
@@ -412,7 +338,7 @@
 
   /* ── Step list ── */
   .steps-list {
-    max-height: 220px;
+    max-height: 210px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -431,51 +357,89 @@
     border-radius: 8px;
     background: #0f1923;
     border: 1px solid transparent;
-    font-size: .85rem;
+    font-size: .84rem;
     cursor: pointer;
     transition: border-color .15s, background .15s;
   }
   .step-item:hover { background: var(--border); }
-  .step-item.active {
-    border-color: var(--blue);
-    background: #0d2340;
-  }
+  .step-item.active { border-color: var(--blue); background: #0d2340; }
   .step-item.done { opacity: .55; }
-  .step-num {
-    font-size: .72rem;
-    color: var(--muted);
-    min-width: 22px;
-    text-align: right;
-  }
+  .step-num { font-size: .72rem; color: var(--muted); min-width: 22px; text-align: right; }
   .step-action { flex: 1; }
-  .step-state {
-    font-family: monospace;
-    font-size: .8rem;
-    color: var(--teal);
+  .step-cost {
+    font-size: .74rem;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #1b2e42;
+    color: #90caf9;
   }
+  .step-cost.cheap { background: #1b3b24; color: #81c784; }
+  .step-state { font-family: monospace; font-size: .8rem; color: var(--teal); }
 
   /* ── Progress bar ── */
-  .progress-row {
-    display: flex;
-    align-items: center;
+  .progress-row { display: flex; align-items: center; gap: 10px; font-size: .82rem; color: var(--muted); }
+  .progress-bar { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--blue); border-radius: 3px; transition: width .3s; width: 0%; }
+
+  /* ── Comparison table ── */
+  .compare-panel {
+    background: #0f1923;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 15px;
+    display: none;
+    flex-direction: column;
     gap: 10px;
-    font-size: .82rem;
+  }
+  .compare-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .compare-header h3 { font-size: .9rem; color: #4dd0e1; letter-spacing: .3px; }
+  .compare-close {
+    background: transparent;
+    border: 1px solid var(--border);
     color: var(--muted);
+    border-radius: 6px;
+    padding: 3px 9px;
+    font-size: .78rem;
+    cursor: pointer;
   }
-  .progress-bar {
-    flex: 1;
-    height: 6px;
-    background: var(--border);
-    border-radius: 3px;
-    overflow: hidden;
+  .compare-close:hover { color: var(--text); border-color: var(--muted); }
+  .compare-table { width: 100%; border-collapse: collapse; font-size: .81rem; }
+  .compare-table th {
+    text-align: left;
+    color: var(--muted);
+    font-weight: 600;
+    padding: 7px 9px;
+    border-bottom: 1px solid var(--border);
+    font-size: .73rem;
+    text-transform: uppercase;
+    letter-spacing: .5px;
   }
-  .progress-fill {
-    height: 100%;
-    background: var(--blue);
-    border-radius: 3px;
-    transition: width .3s;
-    width: 0%;
+  .compare-table td { padding: 7px 9px; border-bottom: 1px solid #1c2c3d; vertical-align: middle; }
+  .compare-table tr:last-child td { border-bottom: none; }
+  .compare-table tr:hover td { background: #142233; }
+  .badge {
+    display: inline-block;
+    padding: 1.5px 6px;
+    border-radius: 999px;
+    font-size: .68rem;
+    font-weight: 600;
+    margin-left: 5px;
   }
+  .badge-opt   { background: #1b5e2055; color: #81c784; border: 1px solid #4caf5066; }
+  .badge-prune { background: #00606455; color: #4dd0e1; border: 1px solid #00bcd466; }
+  .badge-warn  { background: #5d403755; color: #ffb74d; border: 1px solid #ff980066; }
+  .btn-view-row {
+    background: #182c42;
+    border: 1px solid #2b496b;
+    color: var(--text);
+    border-radius: 6px;
+    padding: 4px 9px;
+    font-size: .75rem;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .btn-view-row:hover { background: var(--blue); border-color: var(--blue); }
 
   /* ── Idle placeholder ── */
   .idle-msg {
@@ -484,13 +448,14 @@
     align-items: center;
     justify-content: center;
     gap: 14px;
-    min-height: 300px;
+    min-height: 290px;
     color: var(--muted);
+    text-align: center;
   }
-  .idle-msg .icon { font-size: 3.5rem; }
+  .idle-msg .icon { font-size: 3.4rem; }
   .idle-msg p { font-size: .95rem; }
 
-  @media (max-width: 768px) {
+  @media (max-width: 820px) {
     .layout { grid-template-columns: 1fr; }
   }
 </style>
@@ -498,15 +463,21 @@
 <body>
 
 <header>
-  <span>💧</span>
-  <h1>Water Jug Problem Solver — AI Visualizer</h1>
+  <div class="header-left">
+    <span class="logo">💧</span>
+    <h1>Water Jug Problem Solver — AI Visualizer</h1>
+  </div>
+  <div class="cost-legend">Action Costs: Fill = +liters drawn &nbsp;|&nbsp; Empty = +liters dumped &nbsp;|&nbsp; Pour = 1</div>
 </header>
 
 <div class="layout">
 
   <!-- ── Control Panel ── -->
   <div class="panel">
-    <h2>Configuration</h2>
+    <div class="panel-top">
+      <h2>Configuration</h2>
+      <button class="btn-reset-form" onclick="resetAll()" title="Reset inputs & clear visualizer">↺ Reset All</button>
+    </div>
 
     <div class="field">
       <label>Number of Jugs</label>
@@ -520,7 +491,7 @@
       <label>Jug Capacities (liters)</label>
       <div class="caps-row">
         <input type="number" id="cap1" min="1" max="50" value="3" placeholder="Jug 1">
-        <input type="number" id="cap2" min="1" max="50" value="5" placeholder="Jug 2">
+        <input type="number" id="cap2" min="1" max="50" value="11" placeholder="Jug 2">
         <input type="number" id="cap3" min="1" max="50" value="" placeholder="Jug 3" disabled style="opacity:.35">
       </div>
     </div>
@@ -536,38 +507,49 @@
 
     <div class="field">
       <label>Target Amount (liters)</label>
-      <input type="number" id="target" min="1" max="50" value="4">
+      <input type="number" id="target" min="1" max="50" value="7">
     </div>
 
     <div class="field">
       <label>Algorithm</label>
-      <select id="algo">
-        <option value="astar">A* + MLP Neural Network (best)</option>
-        <option value="idastar">IDA* + MLP Neural Network</option>
-        <option value="bfs">BFS — Breadth-First Search</option>
+      <select id="algo" onchange="onAlgoChange()">
+        <option value="astar">A* — Admissible Heuristic (Optimal Cost)</option>
+        <option value="ucs">UCS — Uniform-Cost Search (Optimal Cost)</option>
+        <option value="wastar">Weighted A* — Admissible Heuristic</option>
+        <option value="bfs">BFS — Breadth-First Search (Min Steps)</option>
+        <option value="astar-ml">A* + MLP Neural Cost Heuristic</option>
+        <option value="greedy">Greedy + MLP Neural Heuristic</option>
+        <option value="bidirectional">Bidirectional BFS (Min Steps)</option>
+        <option value="idastar">IDA* — Admissible Heuristic (O(d) RAM)</option>
         <option value="dfs">DFS — Depth-First Search</option>
-        <option value="bidirectional">Bidirectional BFS</option>
-        <option value="astar-classic">A* + Classic Heuristic</option>
-        <option value="greedy">Greedy + MLP Heuristic</option>
       </select>
+    </div>
+
+    <div class="field" id="weightField" style="display:none">
+      <label>Weighted A* Multiplier (w ≥ 1.0)</label>
+      <input type="number" id="weight" min="1" max="10" step="0.5" value="2.5">
     </div>
 
     <div class="error-box" id="errBox"></div>
 
     <button class="btn-solve" id="solveBtn" onclick="solve()">🔍 Solve</button>
-    <button class="btn-compare" id="compareBtn" onclick="compareAll()">⚖️ Compare All 7 Algorithms</button>
+    <button class="btn-compare" id="compareBtn" onclick="compareAll()">⚖️ Compare All 9 Algorithms</button>
 
     <!-- Stats -->
     <div id="statsArea" style="display:none">
-      <div style="font-size:.8rem;color:var(--muted);margin-bottom:8px">Results</div>
+      <div style="font-size:.78rem;color:var(--muted);margin-bottom:7px">Run Metrics</div>
       <div class="stats">
         <div class="stat">
           <div class="val" id="statSteps">—</div>
           <div class="lbl">Steps</div>
         </div>
+        <div class="stat cost-stat">
+          <div class="val" id="statCost">—</div>
+          <div class="lbl">Total Cost</div>
+        </div>
         <div class="stat">
           <div class="val" id="statNodes">—</div>
-          <div class="lbl">Nodes</div>
+          <div class="lbl">Nodes Expanded</div>
         </div>
         <div class="stat">
           <div class="val" id="statTime">—</div>
@@ -583,6 +565,7 @@
     <div class="vis-top">
       <h2 id="visTitle">Visualization</h2>
       <div class="playback" id="playbackBar" style="display:none">
+        <button onclick="resetReplay()" id="btnReset" title="Reset animation to initial state">↺ Reset</button>
         <button onclick="stepBack()" id="btnBack">◀ Prev</button>
         <button class="play-btn" id="btnPlay" onclick="togglePlay()">▶ Play</button>
         <button onclick="stepForward()" id="btnFwd">Next ▶</button>
@@ -600,14 +583,12 @@
     <!-- Idle placeholder -->
     <div class="idle-msg" id="idleMsg">
       <div class="icon">🫙</div>
-      <p>Configure your jugs and click <strong>Solve</strong> to see the AI in action.</p>
+      <p>Configure your jugs and click <strong>Solve</strong> or <strong>Compare All 9 Algorithms</strong>.</p>
     </div>
 
-    <!-- Active visualizer (hidden until solved) -->
-    <div id="activeVis" style="display:none; flex-direction:column; gap:18px;">
-
+    <!-- Active visualizer -->
+    <div id="activeVis" style="display:none; flex-direction:column; gap:16px;">
       <div class="action-label" id="actionLabel">—</div>
-
       <div class="jugs-area" id="jugsArea"></div>
 
       <div class="progress-row">
@@ -616,10 +597,9 @@
       </div>
 
       <div>
-        <div style="font-size:.8rem;color:var(--muted);margin-bottom:8px">Solution Steps</div>
+        <div style="font-size:.78rem;color:var(--muted);margin-bottom:7px">Solution Steps</div>
         <div class="steps-list" id="stepsList"></div>
       </div>
-
     </div>
 
     <!-- Live Side-by-Side Algorithm Comparison -->
@@ -634,6 +614,7 @@
             <tr>
               <th>Algorithm</th>
               <th>Steps</th>
+              <th>Total Cost</th>
               <th>Nodes Expanded</th>
               <th>Time (ms)</th>
               <th>Action</th>
@@ -649,18 +630,29 @@
 <script>
   // ── State ─────────────────────────────────────────────────────────────
   let solution = null;
+  let lastCompareData = null;
   let currentStep = -1;   // -1 = initial state
   let playing = false;
   let playTimer = null;
+  let reqSeq = 0;         // prevents stale out-of-order fetch responses
+
+  function onAlgoChange() {
+    const algo = document.getElementById("algo").value;
+    document.getElementById("weightField").style.display = algo === "wastar" ? "block" : "none";
+  }
 
   // ── Jug count toggle ──────────────────────────────────────────────────
   function setJugCount(n) {
+    stopPlay();
+    hideError();
+    closeCompare();
     document.getElementById("btn2").classList.toggle("active", n === 2);
     document.getElementById("btn3").classList.toggle("active", n === 3);
+
     const c3 = document.getElementById("cap3");
     c3.disabled = n === 2;
     c3.style.opacity = n === 2 ? "0.35" : "1";
-    if (n === 3 && !c3.value) c3.value = 3;
+    if (n === 3 && !c3.value) c3.value = 5;
 
     const i3 = document.getElementById("init3");
     i3.disabled = n === 2;
@@ -668,23 +660,44 @@
     if (n === 2) i3.value = "0";
   }
 
-  // ── Solve ─────────────────────────────────────────────────────────────
-  async function solve() {
-    hideError();
+  // ── Parse & validate frontend inputs cleanly ──────────────────────────
+  function readConfig() {
     const jugCount = document.getElementById("btn3").classList.contains("active") ? 3 : 2;
-    const caps = [
-      parseInt(document.getElementById("cap1").value),
-      parseInt(document.getElementById("cap2").value),
-      ...(jugCount === 3 ? [parseInt(document.getElementById("cap3").value)] : [])
-    ];
-    const initial = [
-      parseInt(document.getElementById("init1").value || "0"),
-      parseInt(document.getElementById("init2").value || "0"),
-      ...(jugCount === 3 ? [parseInt(document.getElementById("init3").value || "0")] : [])
-    ];
-    const target = parseInt(document.getElementById("target").value);
-    const algo   = document.getElementById("algo").value;
+    const capIds  = jugCount === 3 ? ["cap1", "cap2", "cap3"] : ["cap1", "cap2"];
+    const initIds = jugCount === 3 ? ["init1", "init2", "init3"] : ["init1", "init2"];
 
+    const caps = capIds.map(id => Number(document.getElementById(id).value));
+    if (caps.some(v => !Number.isInteger(v) || v <= 0)) {
+      return { error: "Please enter positive whole numbers for all jug capacities." };
+    }
+    const initial = initIds.map(id => {
+      const raw = document.getElementById(id).value.trim();
+      return raw === "" ? 0 : Number(raw);
+    });
+    if (initial.some(v => !Number.isInteger(v) || v < 0)) {
+      return { error: "Initial water levels must be non-negative whole numbers." };
+    }
+    const target = Number(document.getElementById("target").value);
+    if (!Number.isInteger(target) || target <= 0) {
+      return { error: "Target amount must be a positive whole number." };
+    }
+    const weight = Number(document.getElementById("weight").value || 2.5);
+    if (!Number.isFinite(weight) || weight < 1.0 || weight > 10.0) {
+      return { error: "Weighted A* multiplier must be between 1.0 and 10.0." };
+    }
+    const algo = document.getElementById("algo").value;
+    return { caps, initial, target, algo, weight };
+  }
+
+  // ── Solve single algorithm ────────────────────────────────────────────
+  async function solve() {
+    stopPlay();
+    hideError();
+    const cfg = readConfig();
+    if (cfg.error) { showError(cfg.error); return; }
+
+    closeCompare();  // avoid showing stale comparison from another config
+    const mySeq = ++reqSeq;
     const btn = document.getElementById("solveBtn");
     btn.disabled = true;
     btn.textContent = "⏳ Solving…";
@@ -693,84 +706,51 @@
       const res  = await fetch("/solve", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ caps, initial, target, algo })
+        body: JSON.stringify(cfg)
       });
       const data = await res.json();
+      if (mySeq !== reqSeq) return;
       if (!res.ok) { showError(data.error); return; }
       loadSolution(data);
-    } catch(e) {
-      showError("Could not reach the server. Is app.py running?");
+    } catch (e) {
+      if (mySeq === reqSeq) showError("Could not reach the server. Is app.py running?");
     } finally {
-      btn.disabled = false;
-      btn.textContent = "🔍 Solve";
+      if (mySeq === reqSeq) {
+        btn.disabled = false;
+        btn.textContent = "🔍 Solve";
+      }
     }
   }
 
-  // ── Load solution into UI ─────────────────────────────────────────────
-  function loadSolution(data) {
-    solution = data;
-    currentStep = -1;
-    stopPlay();
-
-    // Stats
-    document.getElementById("statSteps").textContent = data.steps.length;
-    document.getElementById("statNodes").textContent = data.nodes_expanded;
-    document.getElementById("statTime").textContent  = data.time_ms;
-    document.getElementById("statsArea").style.display = "block";
-
-    // Build jugs area
-    buildJugs(data.caps, data.target);
-
-    // Build step list
-    buildStepList(data);
-
-    // Show active visualizer
-    document.getElementById("idleMsg").style.display = "none";
-    const av = document.getElementById("activeVis");
-    av.style.display = "flex";
-    document.getElementById("playbackBar").style.display = "flex";
-    document.getElementById("visTitle").textContent =
-      `Visualization — ${algoLabel(data.algo)}`;
-
-    renderStep(-1); // show initial state
-  }
-
-  // ── Compare All 7 Algorithms ──────────────────────────────────────────
-  let lastCompareData = null;
-
+  // ── Compare All 9 Algorithms ──────────────────────────────────────────
   async function compareAll() {
+    stopPlay();
     hideError();
-    const jugCount = document.getElementById("btn3").classList.contains("active") ? 3 : 2;
-    const caps = [
-      parseInt(document.getElementById("cap1").value),
-      parseInt(document.getElementById("cap2").value),
-      ...(jugCount === 3 ? [parseInt(document.getElementById("cap3").value)] : [])
-    ];
-    const initial = [
-      parseInt(document.getElementById("init1").value || "0"),
-      parseInt(document.getElementById("init2").value || "0"),
-      ...(jugCount === 3 ? [parseInt(document.getElementById("init3").value || "0")] : [])
-    ];
-    const target = parseInt(document.getElementById("target").value);
+    const cfg = readConfig();
+    if (cfg.error) { showError(cfg.error); return; }
 
+    const mySeq = ++reqSeq;
     const btn = document.getElementById("compareBtn");
     btn.disabled = true;
-    btn.textContent = "⏳ Comparing all 7…";
+    btn.textContent = "⏳ Comparing all 9…";
 
     try {
       const res = await fetch("/compare", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ caps, initial, target })
+        body: JSON.stringify({ caps: cfg.caps, initial: cfg.initial, target: cfg.target, weight: cfg.weight })
       });
       const data = await res.json();
+      if (mySeq !== reqSeq) return;
       if (!res.ok) { showError(data.error); return; }
       renderComparison(data);
     } catch (e) {
-      showError("Could not reach the server. Is app.py running?");
+      if (mySeq === reqSeq) showError("Could not reach the server. Is app.py running?");
     } finally {
-      btn.disabled = false;
-      btn.textContent = "⚖️ Compare All 7 Algorithms";
+      if (mySeq === reqSeq) {
+        btn.disabled = false;
+        btn.textContent = "⚖️ Compare All 9 Algorithms";
+      }
     }
   }
 
@@ -786,17 +766,28 @@
       const tr = document.createElement("tr");
       let stepsCell = "—";
       if (r.found) {
-        stepsCell = `${r.steps_count}` + (r.optimal ? `<span class="badge badge-opt">Optimal</span>` : "");
+        stepsCell = `${r.steps_count}` + (r.optimal_steps ? `<span class="badge badge-prune">Min Steps</span>` : "");
       } else {
         stepsCell = `<span class="badge badge-warn">Limit hit</span>`;
       }
 
+      let costCell = "—";
+      if (r.found) {
+        costCell = `<strong>${r.total_cost}</strong>`;
+        if (r.optimal_cost) {
+          costCell += `<span class="badge badge-opt">Optimal Cost</span>`;
+        }
+        if (r.algo !== "bfs" && r.cost_saved_vs_bfs > 0) {
+          costCell += `<span class="badge badge-prune">-${r.cost_saved_vs_bfs} vs BFS</span>`;
+        }
+      }
+
       let nodesCell = `${r.nodes_expanded}`;
-      if (r.found && r.algo !== "bfs" && r.pruned_pct !== null) {
-        if (r.pruned_pct > 0) {
-          nodesCell += `<span class="badge badge-prune">-${r.pruned_pct}% vs BFS</span>`;
-        } else if (r.pruned_pct < 0) {
-          nodesCell += `<span class="badge badge-warn">+${Math.abs(r.pruned_pct)}%</span>`;
+      if (r.found && r.algo !== "ucs" && r.pruned_vs_ucs_pct !== null) {
+        if (r.pruned_vs_ucs_pct > 0) {
+          nodesCell += `<span class="badge badge-prune">-${r.pruned_vs_ucs_pct}% vs UCS</span>`;
+        } else if (r.pruned_vs_ucs_pct < 0) {
+          nodesCell += `<span class="badge badge-warn">+${Math.abs(r.pruned_vs_ucs_pct)}%</span>`;
         }
       }
 
@@ -807,6 +798,7 @@
       tr.innerHTML = `
         <td><strong>${r.label}</strong></td>
         <td>${stepsCell}</td>
+        <td>${costCell}</td>
         <td>${nodesCell}</td>
         <td>${r.time_ms}</td>
         <td>${actionCell}</td>`;
@@ -816,7 +808,7 @@
     document.getElementById("idleMsg").style.display = "none";
     panel.style.display = "flex";
 
-    // Also auto-load A* + MLP into the visualizer if nothing is loaded yet
+    // Auto-load A* (Admissible) into the visualizer
     const astarIdx = data.results.findIndex(r => r.algo === "astar" && r.found);
     if (astarIdx >= 0) loadComparedRow(astarIdx);
   }
@@ -826,14 +818,17 @@
     const r = lastCompareData.results[idx];
     if (!r || !r.found) return;
     document.getElementById("algo").value = r.algo;
+    onAlgoChange();
     loadSolution({
       steps: r.steps,
+      total_cost: r.total_cost,
       caps: lastCompareData.caps,
       initial: lastCompareData.initial,
       target: lastCompareData.target,
       nodes_expanded: r.nodes_expanded,
       time_ms: r.time_ms,
       algo: r.algo,
+      weight: lastCompareData.weight,
     });
   }
 
@@ -841,11 +836,43 @@
     document.getElementById("comparePanel").style.display = "none";
   }
 
-  function algoLabel(a) {
-    return { astar:"A* + MLP", idastar:"IDA* + MLP", bfs:"BFS", dfs:"DFS",
-             bidirectional:"Bidirectional BFS",
-             "astar-classic":"A* + Classic h",
-             greedy:"Greedy + MLP" }[a] || a;
+  // ── Load solution into UI ─────────────────────────────────────────────
+  function loadSolution(data) {
+    stopPlay();
+    solution = data;
+    currentStep = -1;
+
+    document.getElementById("statSteps").textContent = data.steps.length;
+    document.getElementById("statCost").textContent  = data.total_cost;
+    document.getElementById("statNodes").textContent = data.nodes_expanded;
+    document.getElementById("statTime").textContent  = data.time_ms;
+    document.getElementById("statsArea").style.display = "block";
+
+    buildJugs(data.caps, data.target);
+    buildStepList(data);
+
+    document.getElementById("idleMsg").style.display = "none";
+    document.getElementById("activeVis").style.display = "flex";
+    document.getElementById("playbackBar").style.display = "flex";
+    document.getElementById("visTitle").textContent =
+      `Visualization — ${algoLabel(data.algo, data.weight)}`;
+
+    renderStep(-1);
+  }
+
+  function algoLabel(a, w) {
+    const wt = w ? ` (w=${w})` : "";
+    return {
+      astar: "A* (Admissible h)",
+      ucs: "UCS (Optimal Cost)",
+      wastar: `Weighted A*${wt}`,
+      bfs: "BFS (Min Steps)",
+      "astar-ml": "A* + MLP Neural h",
+      greedy: "Greedy + MLP h",
+      bidirectional: "Bidirectional BFS",
+      idastar: "IDA* (Admissible h)",
+      dfs: "DFS"
+    }[a] || a;
   }
 
   // ── Build jug DOM ─────────────────────────────────────────────────────
@@ -859,7 +886,7 @@
         <div class="jug-label">Jug ${i+1}</div>
         <div class="jug-outer" id="jugOuter${i}">
           <div class="jug-water" id="jugWater${i}">
-            <div class="jug-amount" id="jugAmt${i}">0</div>
+            <div class="jug-amount" id="jugAmt${i}">0L</div>
           </div>
           <div class="target-badge" id="targetBadge${i}" style="display:none">
             <div class="target-line"></div>
@@ -873,14 +900,20 @@
 
   // ── Render a step ─────────────────────────────────────────────────────
   function renderStep(idx) {
+    if (!solution) return;
     currentStep = idx;
     const { caps, initial, target, steps } = solution;
-    const state  = idx === -1 ? initial : steps[idx].state;
-    const action = idx === -1 ? "Initial state" : steps[idx].action;
+    const state = idx === -1 ? initial : steps[idx].state;
 
-    document.getElementById("actionLabel").textContent = action;
+    if (idx === -1) {
+      document.getElementById("actionLabel").textContent =
+        steps.length === 0 ? "Initial state (already at target!)" : "Initial state";
+    } else {
+      const sc = steps[idx].cost;
+      document.getElementById("actionLabel").textContent =
+        `${steps[idx].action}  (+${sc} cost)`;
+    }
 
-    // Update each jug
     caps.forEach((cap, i) => {
       const amt    = state[i];
       const pct    = cap > 0 ? (amt / cap) * 100 : 0;
@@ -891,22 +924,18 @@
       const amtEl  = document.getElementById(`jugAmt${i}`);
       const badge  = document.getElementById(`targetBadge${i}`);
 
-      // Water level
       const oldPct = parseFloat(water.style.height) || 0;
       water.style.height = pct + "%";
       if (Math.abs(oldPct - pct) > 0.5) {
         water.classList.remove("changed");
-        void water.offsetWidth;   // force reflow
+        void water.offsetWidth;
         water.classList.add("changed");
       }
 
       amtEl.textContent = amt + "L";
-
-      // Goal highlight
       outer.classList.toggle("goal", isGoal);
       water.classList.toggle("goal", isGoal);
 
-      // Target line — show at the correct height on each jug
       const targetPct = (target / cap) * 100;
       if (targetPct <= 100) {
         badge.style.display = "flex";
@@ -916,15 +945,12 @@
       }
     });
 
-    // Progress
-    const total  = steps.length;
-    const done   = idx + 1;   // -1 → 0 done, last step → total done
-    const pct    = total > 0 ? Math.max(0, done / total) * 100 : 0;
+    const total = steps.length;
+    const done  = idx + 1;
+    const pct   = total > 0 ? Math.max(0, done / total) * 100 : 100;
     document.getElementById("progressFill").style.width = pct + "%";
-    document.getElementById("stepCounter").textContent  =
-      `Step ${Math.max(0, done)} / ${total}`;
+    document.getElementById("stepCounter").textContent  = `Step ${Math.max(0, done)} / ${total}`;
 
-    // Highlight step list
     document.querySelectorAll(".step-item").forEach((el, i) => {
       el.classList.toggle("active", i === idx);
       el.classList.toggle("done",   i < idx);
@@ -934,9 +960,10 @@
       el?.scrollIntoView({ block: "nearest" });
     }
 
-    // Button states
-    document.getElementById("btnBack").disabled = idx <= -1;
-    document.getElementById("btnFwd").disabled  = idx >= total - 1;
+    document.getElementById("btnReset").disabled = idx <= -1;
+    document.getElementById("btnBack").disabled  = idx <= -1;
+    document.getElementById("btnFwd").disabled   = idx >= total - 1;
+    document.getElementById("btnPlay").disabled  = total === 0;
   }
 
   // ── Build step list ───────────────────────────────────────────────────
@@ -947,16 +974,54 @@
       const div = document.createElement("div");
       div.className = "step-item";
       div.dataset.idx = i;
+      const cheapClass = s.cost === 1 ? " cheap" : "";
       div.innerHTML = `
         <span class="step-num">${i+1}</span>
         <span class="step-action">${s.action}</span>
+        <span class="step-cost${cheapClass}">+${s.cost}</span>
         <span class="step-state">(${s.state.join(", ")})</span>`;
       div.onclick = () => { stopPlay(); renderStep(i); };
       list.appendChild(div);
     });
   }
 
-  // ── Playback ──────────────────────────────────────────────────────────
+  // ── Playback & clean Reset / Replay ───────────────────────────────────
+  function resetReplay() {
+    stopPlay();
+    if (solution) renderStep(-1);
+  }
+
+  function resetAll() {
+    stopPlay();
+    reqSeq++;
+    solution = null;
+    lastCompareData = null;
+    currentStep = -1;
+    hideError();
+    closeCompare();
+
+    document.getElementById("btn2").classList.add("active");
+    document.getElementById("btn3").classList.remove("active");
+    document.getElementById("cap1").value = "3";
+    document.getElementById("cap2").value = "11";
+    const c3 = document.getElementById("cap3");
+    c3.value = ""; c3.disabled = true; c3.style.opacity = "0.35";
+    document.getElementById("init1").value = "0";
+    document.getElementById("init2").value = "0";
+    const i3 = document.getElementById("init3");
+    i3.value = "0"; i3.disabled = true; i3.style.opacity = "0.35";
+    document.getElementById("target").value = "7";
+    document.getElementById("algo").value = "astar";
+    document.getElementById("weight").value = "2.5";
+    onAlgoChange();
+
+    document.getElementById("statsArea").style.display = "none";
+    document.getElementById("activeVis").style.display = "none";
+    document.getElementById("playbackBar").style.display = "none";
+    document.getElementById("idleMsg").style.display = "flex";
+    document.getElementById("visTitle").textContent = "Visualization";
+  }
+
   function stepForward() {
     if (!solution) return;
     if (currentStep < solution.steps.length - 1) renderStep(currentStep + 1);
@@ -964,6 +1029,7 @@
   }
 
   function stepBack() {
+    stopPlay();
     if (!solution) return;
     if (currentStep > -1) renderStep(currentStep - 1);
   }
@@ -973,25 +1039,37 @@
   }
 
   function startPlay() {
-    if (!solution || currentStep >= solution.steps.length - 1) {
-      renderStep(-1);   // restart from beginning
-    }
+    if (!solution || solution.steps.length === 0) return;
+    const ms = parseInt(document.getElementById("speedSel").value, 10);
+    const restarting = currentStep >= solution.steps.length - 1;
+
     playing = true;
     document.getElementById("btnPlay").textContent = "⏸ Pause";
-    tick();
+
+    if (restarting) {
+      // Visually show initial state reset cleanly for one beat before Step 1
+      renderStep(-1);
+      playTimer = setTimeout(tick, ms);
+    } else {
+      tick();
+    }
   }
 
   function stopPlay() {
     playing = false;
-    clearTimeout(playTimer);
-    document.getElementById("btnPlay").textContent = "▶ Play";
+    if (playTimer !== null) {
+      clearTimeout(playTimer);
+      playTimer = null;
+    }
+    const btn = document.getElementById("btnPlay");
+    if (btn) btn.textContent = "▶ Play";
   }
 
   function tick() {
-    if (!playing) return;
+    if (!playing || !solution) return;
     stepForward();
-    if (currentStep < solution.steps.length - 1) {
-      const ms = parseInt(document.getElementById("speedSel").value);
+    if (playing && currentStep < solution.steps.length - 1) {
+      const ms = parseInt(document.getElementById("speedSel").value, 10);
       playTimer = setTimeout(tick, ms);
     } else {
       stopPlay();
@@ -1008,7 +1086,6 @@
     document.getElementById("errBox").style.display = "none";
   }
 
-  // Allow Enter key to solve
   document.addEventListener("keydown", e => {
     if (e.key === "Enter" && document.activeElement.tagName !== "BUTTON") solve();
   });

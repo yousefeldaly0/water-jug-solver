@@ -1,7 +1,11 @@
-"""Dataset generation via multi-source backwards BFS.
-For each (capacities, target): explores every reachable state, then runs a
-multi-source BFS backwards from all goal states to label each state with its
-exact shortest-path step distance h*(n)."""
+"""Dataset generation via multi-source backwards Dijkstra.
+
+For each solvable (capacities, target): explores every reachable state from
+(0, ..., 0), reverses all weighted edges, and runs multi-source Dijkstra
+backwards from all goal states to label every state with its exact minimum
+remaining non-uniform action cost c*(n).
+"""
+import heapq
 import itertools
 from collections import deque
 
@@ -12,30 +16,37 @@ from solvability import is_solvable
 from learning.features import FEATURE_NAMES, state_features
 
 
-def exact_distances(problem):
-    """Return {state: min steps to a goal state} for all reachable states."""
+def exact_costs(problem):
+    """Return {state: min remaining action cost to a goal state} for all reachable states."""
     start = problem.initial_state()
-    graph, seen, queue = {}, {start}, deque([start])
+    seen = {start}
+    queue = deque([start])
+    reverse = {start: []}
     while queue:
         s = queue.popleft()
-        graph[s] = [nxt for _, nxt in problem.successors(s)]
-        for nxt in graph[s]:
+        for _, nxt, cost in problem.successors(s):
+            reverse.setdefault(nxt, []).append((s, cost))
             if nxt not in seen:
                 seen.add(nxt)
                 queue.append(nxt)
-    reverse = {s: [] for s in graph}
-    for s, nxts in graph.items():
-        for n in nxts:
-            reverse[n].append(s)
-    dist = {s: 0 for s in graph if problem.is_goal(s)}
-    queue = deque(dist)
-    while queue:
-        s = queue.popleft()
-        for p in reverse[s]:
-            if p not in dist:
-                dist[p] = dist[s] + 1
-                queue.append(p)
+
+    dist = {s: 0 for s in seen if problem.is_goal(s)}
+    pq = [(0, s) for s in dist]
+    heapq.heapify(pq)
+    while pq:
+        d, s = heapq.heappop(pq)
+        if d > dist[s]:
+            continue
+        for prev, cost in reverse.get(s, []):
+            nd = d + cost
+            if prev not in dist or nd < dist[prev]:
+                dist[prev] = nd
+                heapq.heappush(pq, (nd, prev))
     return dist
+
+
+# Backwards-compatible alias
+exact_distances = exact_costs
 
 
 def generate_configs(max2=12, max3=9):
@@ -52,9 +63,11 @@ def build_dataset(path="data/dataset.csv"):
             if not is_solvable(caps, target):
                 continue
             problem = WaterJugProblem(caps, target)
-            for state, d in exact_distances(problem).items():
-                rows.append(state_features(caps, target, state)
-                            + [d, "-".join(map(str, caps)) + f"@{target}"])
+            for state, c_star in exact_costs(problem).items():
+                rows.append(
+                    state_features(caps, target, state)
+                    + [c_star, "-".join(map(str, caps)) + f"@{target}"]
+                )
     df = pd.DataFrame(rows, columns=FEATURE_NAMES + ["label", "config"])
     df.to_csv(path, index=False)
     print(f"Saved {len(df)} rows to {path}")
